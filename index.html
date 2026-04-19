@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Finança Total - Controle Financeiro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        :root {
+            --bg-primary: #f0f2f5;
+            --bg-card: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --card-bg-alt: #f8fafc;
+            --shadow: 0 2px 8px rgba(0,0,0,0.05);
+            --input-bg: #ffffff;
+            --saldo-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --modal-bg: #ffffff;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --purple: #8b5cf6;
+            --pending: #f59e0b;
+            --paid: #10b981;
+        }
+
+        body.dark {
+            --bg-primary: #0f172a;
+            --bg-card: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --card-bg-alt: #334155;
+            --shadow: 0 2px 8px rgba(0,0,0,0.3);
+            --input-bg: #334155;
+            --saldo-gradient: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 100%);
+            --modal-bg: #1e293b;
+        }
+
+        body {
+            background: var(--bg-primary);
+            padding: 16px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            color: var(--text-primary);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .theme-btn, .drive-btn, .share-btn {
+            background: var(--card-bg-alt);
+            border: 1px solid var(--border-color);
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            width: auto;
+        }
+        .drive-btn {
+            background: var(--info);
+            color: white;
+            border: none;
+        }
+        .share-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+        }
+
+        .contas-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .conta-card {
+            background: var(--card-bg-alt);
+            border-radius: 16px;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .conta-card.ativa {
+            border-color: var(--info);
+            background: var(--info);
+            color: white;
+        }
+        .conta-card.ativa .conta-valor {
+            color: white;
+        }
+        .conta-nome {
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .conta-valor {
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+        .conta-cor {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 4px;
+        }
+
+        .resumo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .resumo-card {
+            background: var(--card-bg-alt);
+            border-radius: 20px;
+            padding: 14px;
+            text-align: center;
+            border-left: 4px solid;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .resumo-card:hover {
+            transform: scale(1.02);
+        }
+        .resumo-card.entrada { border-left-color: var(--success); }
+        .resumo-card.gasto { border-left-color: var(--danger); }
+        .resumo-card.cartao { border-left-color: var(--warning); }
+        .resumo-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+        .resumo-valor {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-top: 6px;
+            color: var(--text-primary);
+        }
+        .positivo { color: var(--success); }
+        .negativo { color: var(--danger); }
+        .alerta { color: var(--warning); }
+
+        .mes-selector {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .mes-selector select {
+            flex: 1;
+            padding: 12px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            background: var(--input-bg);
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+        .btn-atualizar {
+            background: var(--info);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: var(--card-bg-alt);
+            border: 1px solid var(--border-color);
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--text-primary);
+        }
+        .tab-btn.ativo {
+            background: var(--info);
+            color: white;
+            border: none;
+        }
+        .tab-panel {
+            display: none;
+        }
+        .tab-panel.ativo {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            font-size: 1rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            border-radius: 16px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-primary { background: var(--info); color: white; }
+        .btn-secondary { background: #64748b; color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .toolbar button {
+            flex: 1;
+            padding: 10px;
+            font-size: 0.8rem;
+        }
+
+        .transacao-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .transacao-info { flex: 2; }
+        .transacao-desc { font-weight: 600; color: var(--text-primary); }
+        .transacao-detalhe { font-size: 0.7rem; color: var(--text-secondary); }
+        .transacao-valor { font-weight: 700; text-align: right; }
+        .transacao-acoes { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .receita-text { color: var(--success); }
+        .despesa-text { color: var(--danger); }
+        .status-pago { background: var(--paid); color: white; padding: 4px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; }
+        .status-pendente { background: var(--pending); color: white; padding: 4px 8px; border-radius: 20px; font-size: 0.7rem; font-weight: bold; }
+        .btn-acao {
+            background: none;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 6px 10px;
+            width: auto;
+            border-radius: 20px;
+        }
+        .btn-confirmar { background: var(--success); color: white; }
+        .btn-pendente { background: var(--warning); color: white; }
+        .btn-editar { background: var(--info); color: white; }
+        .btn-remover { background: var(--danger); color: white; }
+        .categoria-badge {
+            display: inline-block;
+            background: var(--border-color);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            margin-right: 6px;
+        }
+
+        .grafico-container {
+            background: var(--card-bg-alt);
+            border-radius: 20px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+        canvas { max-height: 200px; width: 100%; }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-top: 20px;
+            padding-bottom: 20px;
+        }
+        .dica-clique {
+            font-size: 0.7rem;
+            color: var(--info);
+            text-align: center;
+            margin: 8px 0;
+            font-weight: bold;
+        }
+        .saldo-real {
+            font-size: 0.8rem;
+            text-align: center;
+            margin-top: 8px;
+            padding: 8px;
+            background: var(--card-bg-alt);
+            border-radius: 16px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <div class="header">
+            <h1>💰 Finança Total</h1>
+            <div>
+                <button class="share-btn" id="btnSharePDF">📤 Compartilhar PDF</button>
+                <button class="drive-btn" id="btnDriveBackup">☁️ Backup</button>
+                <button class="theme-btn" id="themeToggle">🌙 Escuro</button>
+            </div>
+        </div>
+
+        <!-- Cards das contas -->
+        <div class="contas-grid" id="contasGrid"></div>
+
+        <div class="mes-selector">
+            <select id="mesSelect"></select>
+            <button class="btn-atualizar" id="atualizarMes">Atualizar</button>
+        </div>
+
+        <div class="resumo-grid">
+            <div class="resumo-card entrada" id="cardEntrada">
+                <div class="resumo-label">📥 ENTRADAS</div>
+                <div class="resumo-valor positivo" id="totalEntradas">R$ 0</div>
+            </div>
+            <div class="resumo-card gasto" id="cardGasto">
+                <div class="resumo-label">💸 GASTOS</div>
+                <div class="resumo-valor negativo" id="totalGastos">R$ 0</div>
+            </div>
+            <div class="resumo-card cartao" id="cardCartao">
+                <div class="resumo-label">💳 FATURA DO CARTÃO</div>
+                <div class="resumo-valor alerta" id="totalCartao">R$ 0</div>
+            </div>
+        </div>
+        
+        <div class="saldo-real">
+            💰 <strong>Saldo Real (após pagamentos):</strong> <span id="saldoReal" style="font-size:1.2rem;">R$ 0</span>
+        </div>
+        
+        <div class="dica-clique">👆 CLIQUE NOS CARDS DAS CONTAS ACIMA PARA VER O HISTÓRICO 👆</div>
+
+        <div class="grafico-container">
+            <h4>📊 Gastos por categoria</h4>
+            <canvas id="graficoGastos"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="toolbar">
+            <button class="btn-success" id="btnExportar">📎 Exportar Excel</button>
+            <button class="btn-warning" id="btnBackup">💾 Backup JSON</button>
+            <button class="btn-secondary" id="btnRestaurar">🔄 Restaurar</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="tabs">
+            <button class="tab-btn ativo" data-tab="tab-avista">💵 Gastos</button>
+            <button class="tab-btn" data-tab="tab-cartao">💳 Cartão</button>
+            <button class="tab-btn" data-tab="tab-entrada">📥 Entradas</button>
+            <button class="tab-btn" data-tab="tab-transferencia">🔄 Transferência</button>
+        </div>
+
+        <div id="tab-avista" class="tab-panel ativo">
+            <form id="formAvista">
+                <div class="form-group"><label>Descrição</label><input type="text" id="descAvista" required></div>
+                <div class="form-group"><label>Valor (R$)</label><input type="number" id="valorAvista" step="0.01" required></div>
+                <div class="form-group"><label>Categoria</label><select id="catAvista"></select></div>
+                <div class="form-group"><label>Conta de origem</label><select id="contaGasto"></select></div>
+                <div class="form-group"><label>Status</label>
+                    <select id="statusAvista">
+                        <option value="pendente">⏳ Pendente</option>
+                        <option value="pago">✅ Pago</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-primary">➕ Lançar gasto</button>
+            </form>
+            <div style="margin-top:20px"><h4>📋 Histórico de Gastos</h4><div id="listaAvista"></div></div>
+        </div>
+
+        <div id="tab-cartao" class="tab-panel">
+            <form id="formCartao">
+                <div class="form-group"><label>Descrição</label><input type="text" id="descCartao" required></div>
+                <div class="form-group"><label>Valor total (R$)</label><input type="number" id="valorCartao" step="0.01" required></div>
+                <div class="form-group"><label>Parcelas</label><input type="number" id="parcelas" min="1" max="24" value="1"></div>
+                <div class="form-group"><label>Mês da primeira parcela</label><select id="mesInicioCartao"></select></div>
+                <div class="form-group"><label>Categoria</label><select id="catCartao"></select></div>
+                <button type="submit" class="btn-primary">💳 Lançar compra parcelada</button>
+            </form>
+            <div style="margin-top:20px">
+                <h4>📋 Todas as compras parceladas</h4>
+                <div id="listaCartao"></div>
+            </div>
+        </div>
+
+        <div id="tab-entrada" class="tab-panel">
+            <form id="formEntrada">
+                <div class="form-group"><label>Descrição</label><input type="text" id="descEntrada" required></div>
+                <div class="form-group"><label>Valor (R$)</label><input type="number" id="valorEntrada" step="0.01" required></div>
+                <div class="form-group"><label>Categoria</label><select id="catEntrada"></select></div>
+                <div class="form-group"><label>Conta de destino</label><select id="contaEntrada"></select></div>
+                <button type="submit" class="btn-primary">📥 Lançar entrada</button>
+            </form>
+            <div style="margin-top:20px"><h4>📋 Histórico de Entradas</h4><div id="listaEntradas"></div></div>
+        </div>
+
+        <div id="tab-transferencia" class="tab-panel">
+            <form id="formTransferencia">
+                <div class="form-group"><label>Descrição</label><input type="text" id="descTransferencia" placeholder="Ex: Pix, TED" required></div>
+                <div class="form-group"><label>Valor (R$)</label><input type="number" id="valorTransferencia" step="0.01" required></div>
+                <div class="form-group"><label>De</label><select id="contaOrigem"></select></div>
+                <div class="form-group"><label>Para</label><select id="contaDestino"></select></div>
+                <button type="submit" class="btn-primary">🔄 Transferir</button>
+            </form>
+            <div style="margin-top:20px"><h4>📋 Histórico de transferências</h4><div id="listaTransferencias"></div></div>
+        </div>
+    </div>
+
+    <footer>💳 Clique nos cards das contas (Conta Corrente, Porquinho, Investimentos) para ver o histórico!</footer>
+</div>
+
+<script>
+    // ==================== CONFIGURAÇÃO INICIAL ====================
+    let entradas = [];
+    let gastosAvista = [];
+    let comprasCartao = [];
+    let transferencias = [];
+    
+    // Apenas 3 contas
+    let contas = {
+        'conta': { nome: '🏦 Conta Corrente', saldo: 0, cor: '#3b82f6' },
+        'poupanca': { nome: '🐷 Porquinho', saldo: 0, cor: '#f59e0b' },
+        'investimentos': { nome: '📊 Investimentos', saldo: 0, cor: '#8b5cf6' }
+    };
+    let contaAtiva = 'conta';
+    
+    let categorias = {
+        despesa: ['Alimentação', 'Moradia', 'Transporte', 'Lazer', 'Saúde', 'Educação', 'Outros'],
+        receita: ['Salário', 'Freelance', 'Investimentos', 'Presente', 'Outros']
+    };
+    let mesAtual = "";
+    let graficoGastos = null;
+
+    function gerarOpcoesMeses() {
+        const dataAtual = new Date();
+        const anoAtual = dataAtual.getFullYear();
+        const mesAtualNum = dataAtual.getMonth();
+        const select = document.getElementById("mesSelect");
+        const selectMesInicio = document.getElementById("mesInicioCartao");
+        select.innerHTML = "";
+        selectMesInicio.innerHTML = "";
+        
+        for(let i = 0; i < 12; i++) {
+            const data = new Date(anoAtual, mesAtualNum + i, 1);
+            const ano = data.getFullYear();
+            const mes = String(data.getMonth() + 1).padStart(2, '0');
+            const nomeMes = data.toLocaleString('pt-BR', { month: 'long' });
+            const valor = `${ano}-${mes}`;
+            const texto = `${nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)}/${ano}`;
+            
+            const option = document.createElement("option");
+            option.value = valor;
+            option.textContent = texto;
+            select.appendChild(option);
+            
+            const optionInicio = document.createElement("option");
+            optionInicio.value = valor;
+            optionInicio.textContent = texto;
+            selectMesInicio.appendChild(optionInicio);
+        }
+        
+        const mesAtualStr = `${anoAtual}-${String(mesAtualNum + 1).padStart(2, '0')}`;
+        select.value = mesAtualStr;
+        return mesAtualStr;
+    }
+
+    function carregarDados() {
+        const dados = localStorage.getItem("financaTotalV7");
+        if(dados) {
+            const obj = JSON.parse(dados);
+            entradas = obj.entradas || [];
+            gastosAvista = obj.gastosAvista || [];
+            comprasCartao = obj.comprasCartao || [];
+            transferencias = obj.transferencias || [];
+            contas = obj.contas || contas;
+            categorias = obj.categorias || categorias;
+        } else {
+            const dataAtual = new Date();
+            const mesRef = `${dataAtual.getFullYear()}-${String(dataAtual.getMonth()+1).padStart(2,'0')}`;
+            entradas = [{ id: 1, desc: "Salário", valor: 5000, categoria: "Salário", mesAno: mesRef, conta: "conta" }];
+            gastosAvista = [
+                { id: 2, desc: "Supermercado", valor: 350, categoria: "Alimentação", mesAno: mesRef, conta: "conta", status: "pago" }
+            ];
+            comprasCartao = [
+                { id: 3, desc: "Smartphone", valorTotal: 2400, parcelas: 6, categoria: "Eletrônicos", mesAnoInicio: mesRef, valorParcela: 400 }
+            ];
+            contas.conta.saldo = 5000 - 350;
+            contas.poupanca.saldo = 2000;
+            contas.investimentos.saldo = 3000;
+        }
+        atualizarSaldosContas();
+        atualizarSelectsCategorias();
+        atualizarSelectsContas();
+    }
+
+    function salvarDados() {
+        localStorage.setItem("financaTotalV7", JSON.stringify({
+            entradas, gastosAvista, comprasCartao, transferencias, contas, categorias
+        }));
+    }
+
+    function atualizarSelectsContas() {
+        const contaGasto = document.getElementById("contaGasto");
+        const contaEntrada = document.getElementById("contaEntrada");
+        const contaOrigem = document.getElementById("contaOrigem");
+        const contaDestino = document.getElementById("contaDestino");
+        
+        const options = Object.entries(contas).map(([id, conta]) => `<option value="${id}">${conta.nome}</option>`).join('');
+        
+        if(contaGasto) contaGasto.innerHTML = options;
+        if(contaEntrada) contaEntrada.innerHTML = options;
+        if(contaOrigem) contaOrigem.innerHTML = options;
+        if(contaDestino) contaDestino.innerHTML = options;
+    }
+
+    function calcularFaturaCartao(mes) {
+        let total = 0;
+        comprasCartao.forEach(compra => {
+            const [anoInicio, mesInicio] = compra.mesAnoInicio.split('-').map(Number);
+            const [anoAtual, mesAtualNum] = mes.split('-').map(Number);
+            let diffMeses = (anoAtual - anoInicio) * 12 + (mesAtualNum - mesInicio);
+            if (diffMeses >= 0 && diffMeses < compra.parcelas) {
+                total += compra.valorParcela;
+            }
+        });
+        return total;
+    }
+
+    function atualizarSaldosContas() {
+        Object.keys(contas).forEach(c => { contas[c].saldo = 0; });
+        
+        entradas.forEach(e => { if(contas[e.conta]) contas[e.conta].saldo += e.valor; });
+        
+        gastosAvista.forEach(g => { 
+            if(contas[g.conta] && g.status === 'pago') {
+                contas[g.conta].saldo -= g.valor;
+            }
+        });
+        
+        transferencias.forEach(t => {
+            if(contas[t.origem]) contas[t.origem].saldo -= t.valor;
+            if(contas[t.destino]) contas[t.destino].saldo += t.valor;
+        });
+        
+        renderizarContas();
+    }
+
+    function getSaldoReal() {
+        let saldo = 0;
+        entradas.filter(e => e.conta === contaAtiva).forEach(e => saldo += e.valor);
+        gastosAvista.filter(g => g.conta === contaAtiva && g.status === 'pago').forEach(g => saldo -= g.valor);
+        transferencias.filter(t => t.destino === contaAtiva).forEach(t => saldo += t.valor);
+        transferencias.filter(t => t.origem === contaAtiva).forEach(t => saldo -= t.valor);
+        return saldo;
+    }
+
+    // FUNÇÃO PRINCIPAL: Mostrar histórico da conta selecionada
+    function mostrarHistoricoConta(contaId, contaNome) {
+        contaAtiva = contaId;
+        renderizarContas();
+        atualizarTudo();
+        // Mostrar mensagem de feedback
+        const msg = document.createElement('div');
+        msg.style.position = 'fixed';
+        msg.style.bottom = '20px';
+        msg.style.left = '50%';
+        msg.style.transform = 'translateX(-50%)';
+        msg.style.backgroundColor = 'var(--success)';
+        msg.style.color = 'white';
+        msg.style.padding = '10px 20px';
+        msg.style.borderRadius = '30px';
+        msg.style.fontSize = '0.8rem';
+        msg.style.zIndex = '1000';
+        msg.innerHTML = `📋 Mostrando histórico da conta: ${contaNome}`;
+        document.body.appendChild(msg);
+        setTimeout(() => msg.remove(), 2000);
+    }
+
+    function renderizarContas() {
+        const grid = document.getElementById("contasGrid");
+        grid.innerHTML = Object.entries(contas).map(([id, conta]) => `
+            <div class="conta-card ${contaAtiva === id ? 'ativa' : ''}" data-conta="${id}">
+                <div class="conta-nome"><span class="conta-cor" style="background:${conta.cor}"></span>${conta.nome}</div>
+                <div class="conta-valor">R$ ${conta.saldo.toFixed(2)}</div>
+            </div>
+        `).join('');
+        
+        // Adicionar eventos de clique nos cards das contas
+        document.querySelectorAll('.conta-card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const contaId = card.dataset.conta;
+                const contaNome = contas[contaId].nome;
+                mostrarHistoricoConta(contaId, contaNome);
+            });
+        });
+        
+        document.getElementById("saldoReal").innerHTML = `R$ ${getSaldoReal().toFixed(2)}`;
+    }
+
+    function atualizarSelectsCategorias() {
+        const catAvista = document.getElementById("catAvista");
+        const catCartao = document.getElementById("catCartao");
+        const catEntrada = document.getElementById("catEntrada");
+        catAvista.innerHTML = categorias.despesa.map(c => `<option value="${c}">${c}</option>`).join('');
+        catCartao.innerHTML = categorias.despesa.map(c => `<option value="${c}">${c}</option>`).join('');
+        catEntrada.innerHTML = categorias.receita.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function getTotaisMes(mes) {
+        const entradasMes = entradas.filter(e => e.mesAno === mes && e.conta === contaAtiva).reduce((s,e) => s + e.valor, 0);
+        const gastosMes = gastosAvista.filter(g => g.mesAno === mes && g.conta === contaAtiva && g.status === 'pago').reduce((s,g) => s + g.valor, 0);
+        const faturaCartao = calcularFaturaCartao(mes);
+        return { entradas: entradasMes, gastos: gastosMes, cartao: faturaCartao };
+    }
+
+    function atualizarResumo() {
+        const totais = getTotaisMes(mesAtual);
+        document.getElementById("totalEntradas").innerHTML = `R$ ${totais.entradas.toFixed(2)}`;
+        document.getElementById("totalGastos").innerHTML = `R$ ${totais.gastos.toFixed(2)}`;
+        document.getElementById("totalCartao").innerHTML = `R$ ${totais.cartao.toFixed(2)}`;
+    }
+
+    function atualizarGrafico() {
+        let gastosMap = {};
+        gastosAvista.filter(g => g.mesAno === mesAtual && g.conta === contaAtiva && g.status === 'pago').forEach(g => { gastosMap[g.categoria] = (gastosMap[g.categoria] || 0) + g.valor; });
+        const ctx = document.getElementById('graficoGastos').getContext('2d');
+        if(graficoGastos) graficoGastos.destroy();
+        const labels = Object.keys(gastosMap);
+        const valores = Object.values(gastosMap);
+        if(labels.length === 0) {
+            ctx.canvas.parentElement.innerHTML = '<div style="padding:20px; text-align:center;">Nenhum gasto confirmado</div><canvas id="graficoGastos" style="display:none;"></canvas>';
+            return;
+        }
+        graficoGastos = new Chart(ctx, {
+            type: 'doughnut',
+            data: { labels, datasets: [{ data: valores, backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'], borderWidth: 0 }] },
+            options: { responsive: true }
+        });
+    }
+
+    function renderizarListas() {
+        // Gastos à vista - filtrando pela conta ativa
+        const gastosFiltrados = gastosAvista.filter(g => g.mesAno === mesAtual && g.conta === contaAtiva);
+        document.getElementById("listaAvista").innerHTML = gastosFiltrados.length ? gastosFiltrados.map(g => `
+            <div class="transacao-item">
+                <div class="transacao-info">
+                    <div class="transacao-desc">${g.desc}</div>
+                    <div><span class="categoria-badge">${g.categoria}</span></div>
+                </div>
+                <div class="transacao-valor despesa-text">- R$ ${g.valor.toFixed(2)}</div>
+                <div class="transacao-acoes">
+                    <span class="${g.status === 'pago' ? 'status-pago' : 'status-pendente'}">${g.status === 'pago' ? '✅ PAGO' : '⏳ PENDENTE'}</span>
+                    ${g.status === 'pendente' ? `<button class="btn-acao btn-confirmar" onclick="confirmarPagamento(${g.id})">✅ Confirmar</button>` : `<button class="btn-acao btn-pendente" onclick="marcarPendente(${g.id})">⏳ Pendente</button>`}
+                    <button class="btn-acao btn-editar" onclick="editarGasto(${g.id})">✏️</button>
+                    <button class="btn-acao btn-remover" onclick="removerAvista(${g.id})">🗑️</button>
+                </div>
+            </div>`).join('') : "<div style='padding:16px; text-align:center;'>Nenhum gasto</div>";
+        
+        // Compras do cartão
+        const cartaoCompleto = comprasCartao.map(c => {
+            const [anoInicio, mesInicio] = c.mesAnoInicio.split('-').map(Number);
+            const [anoAtual, mesAtualNum] = mesAtual.split('-').map(Number);
+            let diffMeses = (anoAtual - anoInicio) * 12 + (mesAtualNum - mesInicio);
+            let temParcelaNesteMes = (diffMeses >= 0 && diffMeses < c.parcelas);
+            let parcelaAtual = diffMeses + 1;
+            
+            return `
+                <div class="transacao-item" style="${temParcelaNesteMes ? 'border-left: 3px solid var(--warning);' : ''}">
+                    <div class="transacao-info">
+                        <div class="transacao-desc">${c.desc}</div>
+                        <div class="transacao-detalhe">${c.categoria} • ${c.parcelas}x R$ ${c.valorParcela.toFixed(2)}</div>
+                        <div class="transacao-detalhe">Início: ${c.mesAnoInicio} | ${temParcelaNesteMes ? `💳 Parcela ${parcelaAtual}/${c.parcelas} vence neste mês!` : `Última parcela: ${c.parcelas - diffMeses} meses restantes`}</div>
+                    </div>
+                    <div class="transacao-valor cartao-text">R$ ${c.valorTotal.toFixed(2)}</div>
+                    <div class="transacao-acoes">
+                        <button class="btn-acao btn-editar" onclick="editarCartao(${c.id})">✏️</button>
+                        <button class="btn-acao btn-remover" onclick="removerCartao(${c.id})">🗑️</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        document.getElementById("listaCartao").innerHTML = cartaoCompleto.length ? cartaoCompleto : "<div style='padding:16px; text-align:center;'>Nenhuma compra parcelada</div>";
+        
+        // Entradas - filtrando pela conta ativa
+        const entradasFiltradas = entradas.filter(e => e.mesAno === mesAtual && e.conta === contaAtiva);
+        document.getElementById("listaEntradas").innerHTML = entradasFiltradas.length ? entradasFiltradas.map(e => `
+            <div class="transacao-item">
+                <div class="transacao-info"><div class="transacao-desc">${e.desc}</div><div><span class="categoria-badge">${e.categoria}</span></div></div>
+                <div><span class="transacao-valor receita-text">+ R$ ${e.valor.toFixed(2)}</span></div>
+                <div><button class="btn-acao btn-remover" onclick="removerEntrada(${e.id})">🗑️</button></div>
+            </div>`).join('') : "<div style='padding:16px; text-align:center;'>Nenhuma entrada</div>";
+        
+        // Transferências - filtrando pela conta ativa
+        const transferenciasFiltradas = transferencias.filter(t => t.mesAno === mesAtual && (t.origem === contaAtiva || t.destino === contaAtiva));
+        document.getElementById("listaTransferencias").innerHTML = transferenciasFiltradas.length ? transferenciasFiltradas.map(t => `
+            <div class="transacao-item">
+                <div class="transacao-info"><div class="transacao-desc">${t.desc}</div><div class="transacao-detalhe">${contas[t.origem]?.nome} → ${contas[t.destino]?.nome}</div></div>
+                <div><span class="transacao-valor">R$ ${t.valor.toFixed(2)}</span></div>
+                <div><button class="btn-acao btn-remover" onclick="removerTransferencia(${t.id})">🗑️</button></div>
+            </div>`).join('') : "<div style='padding:16px;text-align:center;'>Nenhuma transferência</div>";
+    }
+
+    // Funções de confirmação de pagamento
+    window.confirmarPagamento = (id) => {
+        const gasto = gastosAvista.find(g => g.id === id);
+        if(gasto) {
+            gasto.status = 'pago';
+            salvarDados();
+            atualizarSaldosContas();
+            atualizarTudo();
+            alert(`✅ Pagamento confirmado! R$ ${gasto.valor.toFixed(2)} foi descontado da sua conta.`);
+        }
+    };
+    
+    window.marcarPendente = (id) => {
+        const gasto = gastosAvista.find(g => g.id === id);
+        if(gasto) {
+            gasto.status = 'pendente';
+            salvarDados();
+            atualizarSaldosContas();
+            atualizarTudo();
+            alert(`⏳ Gasto marcado como pendente. O valor não será descontado.`);
+        }
+    };
+    
+    window.editarGasto = (id) => {
+        const gasto = gastosAvista.find(g => g.id === id);
+        if(gasto) {
+            const novaDesc = prompt("Nova descrição:", gasto.desc);
+            if(novaDesc) gasto.desc = novaDesc;
+            const novoValor = parseFloat(prompt("Novo valor:", gasto.valor));
+            if(!isNaN(novoValor)) gasto.valor = novoValor;
+            const novaCat = prompt("Nova categoria:", gasto.categoria);
+            if(novaCat) gasto.categoria = novaCat;
+            salvarDados();
+            atualizarSaldosContas();
+            atualizarTudo();
+        }
+    };
+    
+    window.editarCartao = (id) => {
+        const compra = comprasCartao.find(c => c.id === id);
+        if(compra) {
+            const novaDesc = prompt("Nova descrição:", compra.desc);
+            if(novaDesc) compra.desc = novaDesc;
+            const novoValor = parseFloat(prompt("Novo valor total:", compra.valorTotal));
+            if(!isNaN(novoValor)) {
+                compra.valorTotal = novoValor;
+                compra.valorParcela = novoValor / compra.parcelas;
+            }
+            const novaCat = prompt("Nova categoria:", compra.categoria);
+            if(novaCat) compra.categoria = novaCat;
+            salvarDados();
+            atualizarTudo();
+        }
+    };
+
+    window.removerAvista = (id) => { gastosAvista = gastosAvista.filter(g => g.id !== id); salvarDados(); atualizarSaldosContas(); atualizarTudo(); };
+    window.removerCartao = (id) => { comprasCartao = comprasCartao.filter(c => c.id !== id); salvarDados(); atualizarTudo(); };
+    window.removerEntrada = (id) => { entradas = entradas.filter(e => e.id !== id); salvarDados(); atualizarSaldosContas(); atualizarTudo(); };
+    window.removerTransferencia = (id) => { transferencias = transferencias.filter(t => t.id !== id); salvarDados(); atualizarSaldosContas(); atualizarTudo(); };
+
+    // Adicionar
+    function addAvista(e) {
+        e.preventDefault();
+        const desc = document.getElementById("descAvista").value;
+        const valor = parseFloat(document.getElementById("valorAvista").value);
+        const categoria = document.getElementById("catAvista").value;
+        const conta = document.getElementById("contaGasto").value;
+        const status = document.getElementById("statusAvista").value;
+        if(!desc || !valor) return;
+        gastosAvista.push({ id: Date.now(), desc, valor, categoria, mesAno: mesAtual, conta: conta, status: status });
+        salvarDados();
+        if(status === 'pago') atualizarSaldosContas();
+        document.getElementById("formAvista").reset();
+        atualizarTudo();
+    }
+
+    function addCartao(e) {
+        e.preventDefault();
+        const desc = document.getElementById("descCartao").value;
+        const valorTotal = parseFloat(document.getElementById("valorCartao").value);
+        const parcelas = parseInt(document.getElementById("parcelas").value);
+        const categoria = document.getElementById("catCartao").value;
+        const mesInicio = document.getElementById("mesInicioCartao").value;
+        if(!desc || !valorTotal || parcelas < 1) return;
+        comprasCartao.push({ 
+            id: Date.now(), 
+            desc, 
+            valorTotal, 
+            parcelas, 
+            categoria, 
+            mesAnoInicio: mesInicio, 
+            valorParcela: valorTotal / parcelas 
+        });
+        salvarDados();
+        document.getElementById("formCartao").reset();
+        document.getElementById("mesInicioCartao").value = mesAtual;
+        atualizarTudo();
+        alert(`💳 Compra parcelada lançada! ${parcelas}x de R$ ${(valorTotal/parcelas).toFixed(2)}`);
+    }
+
+    function addEntrada(e) {
+        e.preventDefault();
+        const desc = document.getElementById("descEntrada").value;
+        const valor = parseFloat(document.getElementById("valorEntrada").value);
+        const categoria = document.getElementById("catEntrada").value;
+        const conta = document.getElementById("contaEntrada").value;
+        if(!desc || !valor) return;
+        entradas.push({ id: Date.now(), desc, valor, categoria, mesAno: mesAtual, conta: conta });
+        salvarDados();
+        atualizarSaldosContas();
+        document.getElementById("formEntrada").reset();
+        atualizarTudo();
+    }
+
+    function addTransferencia(e) {
+        e.preventDefault();
+        const desc = document.getElementById("descTransferencia").value;
+        const valor = parseFloat(document.getElementById("valorTransferencia").value);
+        const origem = document.getElementById("contaOrigem").value;
+        const destino = document.getElementById("contaDestino").value;
+        if(!desc || !valor || origem === destino) return;
+        transferencias.push({ id: Date.now(), desc, valor, origem, destino, mesAno: mesAtual });
+        salvarDados();
+        atualizarSaldosContas();
+        document.getElementById("formTransferencia").reset();
+        atualizarTudo();
+    }
+
+    async function compartilharPDF() {
+        const totais = getTotaisMes(mesAtual);
+        const element = document.createElement('div');
+        element.innerHTML = `
+            <div style="padding:20px; font-family:Arial;">
+                <h1>💰 Relatório Financeiro - ${mesAtual}</h1>
+                <hr>
+                <h2>Conta: ${contas[contaAtiva]?.nome}</h2>
+                <p><strong>Entradas:</strong> R$ ${totais.entradas.toFixed(2)}</p>
+                <p><strong>Gastos Confirmados:</strong> R$ ${totais.gastos.toFixed(2)}</p>
+                <p><strong>Fatura do Cartão (este mês):</strong> R$ ${totais.cartao.toFixed(2)}</p>
+                <p><strong>Saldo Real:</strong> R$ ${getSaldoReal().toFixed(2)}</p>
+                <hr>
+                <p><small>Gerado em ${new Date().toLocaleString()}</small></p>
+            </div>
+        `;
+        const opt = { margin: 1, filename: `relatorio_financas_${mesAtual}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
+        html2pdf().set(opt).from(element).save();
+    }
+
+    function exportarExcel() {
+        const dados = [["TIPO","DESCRIÇÃO","VALOR","CATEGORIA","MÊS","CONTA","STATUS"]];
+        entradas.forEach(e => dados.push(["ENTRADA",e.desc,e.valor,e.categoria,e.mesAno,contas[e.conta]?.nome,""]));
+        gastosAvista.forEach(g => dados.push(["GASTO",g.desc,g.valor,g.categoria,g.mesAno,contas[g.conta]?.nome,g.status]));
+        comprasCartao.forEach(c => dados.push(["CARTÃO",c.desc,c.valorTotal,c.categoria,c.mesAnoInicio,"",`${c.parcelas}x de R$ ${c.valorParcela.toFixed(2)}`]));
+        const ws = XLSX.utils.aoa_to_sheet(dados);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Financeiro");
+        XLSX.writeFile(wb, `financas_${new Date().toISOString().slice(0,19)}.xlsx`);
+    }
+
+    function fazerBackup() {
+        const dados = JSON.stringify({ entradas, gastosAvista, comprasCartao, transferencias, contas, categorias }, null, 2);
+        const blob = new Blob([dados], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `backup_financas_${new Date().toISOString().slice(0,19)}.json`;
+        link.click();
+        alert("✅ Backup salvo com sucesso!");
+    }
+
+    function restaurarBackup() {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = "application/json";
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const dados = JSON.parse(ev.target.result);
+                    entradas = dados.entradas || [];
+                    gastosAvista = dados.gastosAvista || [];
+                    comprasCartao = dados.comprasCartao || [];
+                    transferencias = dados.transferencias || [];
+                    contas = dados.contas || contas;
+                    categorias = dados.categorias || categorias;
+                    salvarDados();
+                    atualizarSaldosContas();
+                    atualizarSelectsCategorias();
+                    atualizarSelectsContas();
+                    atualizarTudo();
+                    alert("Backup restaurado com sucesso!");
+                } catch(err) { alert("Arquivo inválido"); }
+            };
+            reader.readAsText(file);
+        };
+        input.click();
+    }
+
+    function mudarParaAba(abaId) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('ativo'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('ativo'));
+        const botao = document.querySelector(`.tab-btn[data-tab="${abaId}"]`);
+        if(botao) botao.classList.add('ativo');
+        const painel = document.getElementById(abaId);
+        if(painel) painel.classList.add('ativo');
+        setTimeout(() => { if(painel) painel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
+    }
+
+    function configurarCardsClicaveis() {
+        const cardEntrada = document.getElementById("cardEntrada");
+        const cardGasto = document.getElementById("cardGasto");
+        const cardCartao = document.getElementById("cardCartao");
+        
+        if(cardEntrada) {
+            const novoCard = cardEntrada.cloneNode(true);
+            cardEntrada.parentNode.replaceChild(novoCard, cardEntrada);
+            document.getElementById("cardEntrada").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); mudarParaAba("tab-entrada"); });
+        }
+        if(cardGasto) {
+            const novoCard = cardGasto.cloneNode(true);
+            cardGasto.parentNode.replaceChild(novoCard, cardGasto);
+            document.getElementById("cardGasto").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); mudarParaAba("tab-avista"); });
+        }
+        if(cardCartao) {
+            const novoCard = cardCartao.cloneNode(true);
+            cardCartao.parentNode.replaceChild(novoCard, cardCartao);
+            document.getElementById("cardCartao").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); mudarParaAba("tab-cartao"); });
+        }
+    }
+
+    function atualizarTudo() {
+        atualizarResumo();
+        renderizarListas();
+        atualizarGrafico();
+        document.getElementById("saldoReal").innerHTML = `R$ ${getSaldoReal().toFixed(2)}`;
+    }
+
+    function trocarMes() {
+        mesAtual = document.getElementById("mesSelect").value;
+        atualizarTudo();
+    }
+
+    function initTheme() {
+        if(localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark');
+            document.getElementById('themeToggle').innerHTML = '☀️ Claro';
+        } else {
+            document.getElementById('themeToggle').innerHTML = '🌙 Escuro';
+        }
+    }
+    function toggleTheme() {
+        document.body.classList.toggle('dark');
+        localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+        document.getElementById('themeToggle').innerHTML = document.body.classList.contains('dark') ? '☀️ Claro' : '🌙 Escuro';
+        atualizarGrafico();
+    }
+
+    function init() {
+        initTheme();
+        mesAtual = gerarOpcoesMeses();
+        carregarDados();
+        
+        document.getElementById("themeToggle").addEventListener("click", toggleTheme);
+        document.getElementById("btnSharePDF").addEventListener("click", compartilharPDF);
+        document.getElementById("btnDriveBackup").addEventListener("click", fazerBackup);
+        document.getElementById("formAvista").addEventListener("submit", addAvista);
+        document.getElementById("formCartao").addEventListener("submit", addCartao);
+        document.getElementById("formEntrada").addEventListener("submit", addEntrada);
+        document.getElementById("formTransferencia").addEventListener("submit", addTransferencia);
+        document.getElementById("atualizarMes").addEventListener("click", trocarMes);
+        document.getElementById("btnExportar").addEventListener("click", exportarExcel);
+        document.getElementById("btnBackup").addEventListener("click", fazerBackup);
+        document.getElementById("btnRestaurar").addEventListener("click", restaurarBackup);
+        
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.addEventListener("click", function() { mudarParaAba(this.getAttribute("data-tab")); });
+        });
+        
+        configurarCardsClicaveis();
+        
+        atualizarTudo();
+        
+        alert("✅ App carregado!\n\n👉 CLIQUE NOS CARDS DAS CONTAS (Conta Corrente, Porquinho, Investimentos) para ver o histórico de cada uma!");
+    }
+
+    init();
+</script>
+</body>
+</html>
